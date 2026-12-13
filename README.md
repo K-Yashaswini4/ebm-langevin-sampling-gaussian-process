@@ -62,7 +62,7 @@ The target function is
   - Matérn-3/2: σ²(1 + √3r/ℓ)exp(−√3r/ℓ)
   - Rational Quadratic: σ²(1 + r²/2αℓ²)^(−α)
 - **GP posterior:** Cholesky-based mean and standard deviation on a 100 × 100 grid
-- **Hyperparameters:** grid search over ℓ, σ_f (and noise σₙ) that maximises the log-marginal likelihood
+- **Hyperparameters:** grid search over ℓ and σ_f (noise fixed at 10⁻⁴) that maximises the log-marginal likelihood
 - **Active learning:**
   - **Expected Improvement:** (μ − f* − ξ)Φ(z) + σφ(z)
   - **Probability of Improvement:** Φ(z)
@@ -73,7 +73,9 @@ The target function is
 
 | File | Description |
 |---|---|
-| `gaussianEstimate.py` | Complete GP pipeline: Branin-Hoo, all three kernels, log-marginal-likelihood grid search, GP posterior, EI and PI acquisition, and contour plots |
+| `gaussianEstimate.py` | **Main GP script.** All three kernels, with Matérn using exact pairwise distances, plus EI and PI acquisition |
+| `task2.py` | Variant that also tunes the noise level and includes a random-acquisition baseline; saves plots to `plots/` |
+| `task2_assn4.py` | Earlier version of the GP script |
 
 ### Running
 
