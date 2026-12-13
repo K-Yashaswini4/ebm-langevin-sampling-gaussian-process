@@ -1,95 +1,57 @@
-# 🔥 Langevin MCMC Sampling from Energy-Based Models & Gaussian-Process Regression
+# Langevin Sampling from Energy-Based Models and Gaussian-Process Regression
 
-Two probabilistic-ML projects implemented from scratch:
+Two parts of a probabilistic machine learning assignment, implemented from scratch:
 
-1. **Sampling from a neural Energy-Based Model (EBM)** with Langevin dynamics. This covers the **Metropolis-Adjusted Langevin Algorithm (MALA)** and the **Unadjusted Langevin Algorithm (ULA)**, run on a pre-trained 784-dimensional energy network and visualised with PCA.
-2. **Gaussian-Process regression of the Branin-Hoo function** using only NumPy. It includes RBF, Matérn (ν = 1.5) and Rational-Quadratic kernels, grid-search hyperparameter tuning by log-marginal likelihood, and **Expected Improvement / Probability of Improvement** acquisition functions.
+1. Sampling from a pretrained neural energy-based model with the Metropolis-adjusted Langevin algorithm (MALA) and the unadjusted Langevin algorithm (ULA).
+2. Gaussian-process regression of the Branin-Hoo function in NumPy. It covers three kernels, hyperparameter selection by marginal likelihood, and Expected Improvement and Probability of Improvement acquisition.
 
-> Course project · CS 726 (Advanced Machine Learning), IIT Bombay · Spring 2025
+Course project, CS 726 (Advanced Machine Learning), IIT Bombay, Spring 2025.
 
----
+## Part 1: Langevin sampling from an energy-based model
 
-## 1️⃣ Langevin MCMC on an Energy-Based Model
+A trained network $E(x)$ defines the target distribution $p(x) \propto \exp(-E(x))$ on $\mathbb{R}^{784}$. Both samplers use the Langevin proposal
 
-The target distribution is defined by a trained network E(x):
+$$x' = x - \tfrac{\tau}{2}\nabla E(x) + \sqrt{\tau}\,\xi, \qquad \xi \sim \mathcal{N}(0, I).$$
 
-  p(x) ∝ exp(−E(x)),  x ∈ ℝ⁷⁸⁴
+ULA accepts every proposal. This makes it cheaper (one gradient per step), but it carries an $O(\tau)$ discretization bias. MALA adds a Metropolis-Hastings correction with acceptance probability
 
-### Algorithms
+$$\alpha = \min\left(1,\ \exp\big(E(x) - E(x') + \log q(x \mid x') - \log q(x' \mid x)\big)\right),$$
 
-| | **MALA** (`Algo1_Sampler`) | **ULA** (`Algo2_Sampler`) |
-|---|---|---|
-| Proposal | x′ = x − (τ/2)∇E(x) + √τ ξ | same |
-| Correction | Metropolis–Hastings accept/reject using the asymmetric Langevin proposal densities q(x′\|x), q(x\|x′) | none: every step is accepted |
-| Bias | Exact stationary distribution | O(τ) discretisation bias |
-| Cost / step | 2 gradient evaluations | 1 gradient evaluation |
+where $q$ is the Gaussian density of the Langevin proposal. This makes the target distribution exactly stationary, at the cost of two gradient evaluations per step.
 
-The acceptance probability is
-
-  α = min(1, exp(E(x) − E(x′) + log q(x\|x′) − log q(x′\|x)))
-
-The code tracks the acceptance rate and wall-clock time. Both chains are projected onto their top two principal components (PCA written in NumPy), so the sample clouds can be compared on the same axes.
-
-### Files
+The scripts record acceptance rate and run time. Both chains are projected onto their first two principal components (PCA in NumPy), so the samples can be compared on the same axes.
 
 | File | Description |
 |---|---|
-| `get_results.py` | `EnergyRegressor` (a 13-layer MLP, 784 → 1). Loads `trained_model_weights.pth` and reports test MSE |
-| `sampling_algos.py` | MALA and ULA samplers, run on the trained energy model, with a PCA plot of both chains |
+| `get_results.py` | `EnergyRegressor`, a 13-layer MLP (784 to 1). Loads `trained_model_weights.pth` and reports the test MSE |
+| `sampling_algos.py` | MALA and ULA samplers on the trained model, with a PCA plot of both chains |
 
-### Running
-
-Put `trained_model_weights.pth` and `A4_test_data.pt` (course files, not included) next to the scripts, then:
+The trained model reaches a test MSE of 288.16 on 100,000 samples.
 
 ```bash
 pip install torch numpy matplotlib
-python get_results.py              # Task 0: test MSE of the energy model
-python sampling_algos.py           # Task 1: MALA + ULA chains (1,000 burn-in, 1,000 samples) and PCA plot
+python get_results.py       # test MSE of the energy model
+python sampling_algos.py    # MALA and ULA chains (1,000 burn-in, 1,000 samples) and PCA plot
 ```
 
-### Task 0 result
+`trained_model_weights.pth` and `A4_test_data.pt` are course files and are not included. Place them next to the scripts before running.
 
-| Test set | MSE |
-|---|---|
-| 100,000 samples × 784 features | **288.1554** |
+## Part 2: Gaussian-process regression of Branin-Hoo
 
----
+The target is the Branin-Hoo function on $x_1 \in [-5, 10]$, $x_2 \in [0, 15]$:
 
-## 2️⃣ Gaussian-Process Approximation of Branin-Hoo
+$$f(x_1, x_2) = \left(x_2 - \frac{5.1}{4\pi^2}x_1^2 + \frac{5}{\pi}x_1 - 6\right)^2 + 10\left(1 - \frac{1}{8\pi}\right)\cos x_1 + 10.$$
 
-The target function is
+`gaussianEstimate.py` implements the following in NumPy and SciPy:
 
-  f(x₁, x₂) = (x₂ − 5.1x₁²/4π² + 5x₁/π − 6)² + 10(1 − 1/8π)cos x₁ + 10,  x₁ ∈ [−5, 10], x₂ ∈ [0, 15]
+- RBF, Matérn ($\nu = 3/2$) and rational quadratic kernels;
+- the GP posterior mean and standard deviation via Cholesky factorization, on a 100 x 100 grid;
+- a grid search over length scale and signal variance that maximizes the log marginal likelihood, with the noise variance fixed at $10^{-4}$;
+- Expected Improvement and Probability of Improvement (with $\xi = 0.01$) for choosing new training points, refitting the GP after each addition.
 
-### What's implemented (NumPy only)
-
-- **Kernels:**
-  - RBF: σ²exp(−r²/2ℓ²)
-  - Matérn-3/2: σ²(1 + √3r/ℓ)exp(−√3r/ℓ)
-  - Rational Quadratic: σ²(1 + r²/2αℓ²)^(−α)
-- **GP posterior:** Cholesky-based mean and standard deviation on a 100 × 100 grid
-- **Hyperparameters:** grid search over ℓ and σ_f (noise fixed at 10⁻⁴) that maximises the log-marginal likelihood
-- **Active learning:**
-  - **Expected Improvement:** (μ − f* − ξ)Φ(z) + σφ(z)
-  - **Probability of Improvement:** Φ(z)
-  - Both use ξ = 0.01. The selected point is added to the training set and the GP is refit.
-- **Experiment grid:** 3 kernels × n ∈ {10, 20, 50, 100} × acquisition strategy. Each combination produces filled contour plots of the true function, the GP mean and the GP standard deviation.
-
-### Files
-
-| File | Description |
-|---|---|
-| `gaussianEstimate.py` | Complete GP pipeline: Branin-Hoo, all three kernels, log-marginal-likelihood grid search, GP posterior, EI and PI acquisition, and contour plots |
-
-### Running
+Every combination of kernel, training-set size ($n \in \{10, 20, 50, 100\}$) and acquisition rule produces contour plots of the true function, the posterior mean and the posterior standard deviation.
 
 ```bash
 pip install numpy scipy matplotlib
-python gaussianEstimate.py         # writes true_/mean_/std_*.png contour plots
+python gaussianEstimate.py
 ```
-
----
-
-## 🧰 Tech
-
-`Python` · `PyTorch` · `NumPy` · `SciPy` · `Matplotlib`
