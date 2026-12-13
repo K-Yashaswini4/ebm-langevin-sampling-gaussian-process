@@ -2,7 +2,7 @@
 
 Two probabilistic-ML projects implemented from scratch:
 
-1. **Sampling from a neural Energy-Based Model (EBM)** with Langevin dynamics. This covers the **Metropolis-Adjusted Langevin Algorithm (MALA)** and the **Unadjusted Langevin Algorithm (ULA)**, run on a pre-trained 784-dimensional energy network and visualised with t-SNE.
+1. **Sampling from a neural Energy-Based Model (EBM)** with Langevin dynamics. This covers the **Metropolis-Adjusted Langevin Algorithm (MALA)** and the **Unadjusted Langevin Algorithm (ULA)**, run on a pre-trained 784-dimensional energy network and visualised with PCA.
 2. **Gaussian-Process regression of the Branin-Hoo function** using only NumPy. It includes RBF, Matérn (ν = 1.5) and Rational-Quadratic kernels, grid-search hyperparameter tuning by log-marginal likelihood, and **Expected Improvement / Probability of Improvement** acquisition functions.
 
 > Course project · CS 726 (Advanced Machine Learning), IIT Bombay · Spring 2025
@@ -28,24 +28,30 @@ The acceptance probability is
 
   α = min(1, exp(E(x) − E(x′) + log q(x\|x′) − log q(x′\|x)))
 
-The code tracks the acceptance rate and wall-clock time, and both chains are embedded together with **t-SNE** so the sample clouds can be compared side by side.
+The code tracks the acceptance rate and wall-clock time. Both chains are projected onto their top two principal components (PCA written in NumPy), so the sample clouds can be compared on the same axes.
 
 ### Files
 
 | File | Description |
 |---|---|
-| `get_results.py` | `EnergyRegressor` (a 13-layer MLP, 784 → 1) and the `Tester` that reports test MSE |
-| `sampling_algos.py` | MALA and ULA samplers plus t-SNE visualisation, for use with the trained energy model |
-| `sampling_algos2.py` | Self-contained version with numerical-stability clamping on log α and a small demo energy network, so it runs without the trained weights |
+| `get_results.py` | `EnergyRegressor` (a 13-layer MLP, 784 → 1). Loads `trained_model_weights.pth` and reports test MSE |
+| `sampling_algos.py` | MALA and ULA samplers, run on the trained energy model, with a PCA plot of both chains |
 
 ### Running
 
+Put `trained_model_weights.pth` and `A4_test_data.pt` (course files, not included) next to the scripts, then:
+
 ```bash
-pip install torch numpy matplotlib scikit-learn
-python sampling_algos2.py          # demo run, saves mcmc_samples_visualization.png
+pip install torch numpy matplotlib
+python get_results.py              # Task 0: test MSE of the energy model
+python sampling_algos.py           # Task 1: MALA + ULA chains (1,000 burn-in, 1,000 samples) and PCA plot
 ```
 
-To sample from the trained EBM, put `trained_model_weights.pth` next to the scripts and make `EnergyRegressor` and `FEAT_DIM = 784` from `get_results.py` available to `sampling_algos.py`.
+### Task 0 result
+
+| Test set | MSE |
+|---|---|
+| 100,000 samples × 784 features | **288.1554** |
 
 ---
 
@@ -73,9 +79,7 @@ The target function is
 
 | File | Description |
 |---|---|
-| `gaussianEstimate.py` | **Main GP script.** All three kernels, with Matérn using exact pairwise distances, plus EI and PI acquisition |
-| `task2.py` | Variant that also tunes the noise level and includes a random-acquisition baseline; saves plots to `plots/` |
-| `task2_assn4.py` | Earlier version of the GP script |
+| `gaussianEstimate.py` | Complete GP pipeline: Branin-Hoo, all three kernels, log-marginal-likelihood grid search, GP posterior, EI and PI acquisition, and contour plots |
 
 ### Running
 
@@ -88,4 +92,4 @@ python gaussianEstimate.py         # writes true_/mean_/std_*.png contour plots
 
 ## 🧰 Tech
 
-`Python` · `PyTorch` · `NumPy` · `SciPy` · `Matplotlib` · `t-SNE`
+`Python` · `PyTorch` · `NumPy` · `SciPy` · `Matplotlib`
