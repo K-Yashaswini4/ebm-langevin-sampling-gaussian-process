@@ -73,9 +73,7 @@ The target function is
 
 | File | Description |
 |---|---|
-| `gaussianEstimate.py` | **Main GP script.** All three kernels, with Matérn using exact pairwise distances, plus EI and PI acquisition |
-| `task2.py` | Variant that also tunes the noise level and includes a random-acquisition baseline; saves plots to `plots/` |
-| `task2_assn4.py` | Earlier version of the GP script |
+| `gaussianEstimate.py` | Complete GP pipeline: Branin-Hoo, all three kernels, log-marginal-likelihood grid search, GP posterior, EI and PI acquisition, and contour plots |
 
 ### Running
 
